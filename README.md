@@ -4,6 +4,19 @@ A full-stack laboratory for demonstrating and auditing Zero Trust access control
 
 > **Scope:** This is an educational lab, not a certified NIST assessment tool or a production-ready security product. Device posture is simulated, and audit results describe this lab's checks only.
 
+## Project Structure
+
+| Path | Responsibility |
+| --- | --- |
+| `backend/` | FastAPI PEP gateway, policy administration, persistence, authentication, and API routes |
+| `frontend/` | React and TypeScript dashboard, access lab, architecture views, monitoring, and reports |
+| `keycloak/` | Credential-free realm template and local credential/realm generator |
+| `opa/` | Rego authorization policies and policy unit tests |
+| `protected-resources/` | Example protected services that validate signed gateway assertions |
+| `audit-runner/` | Independent HTTP and network-based audit checks |
+| `docker-compose.yml` | Service configuration, health checks, networks, and persistent data volume |
+| `*.bat` | Windows startup, status, reset, stop, and local lab credential helpers |
+
 ## Key Features
 
 - Keycloak-based OIDC authentication with role-based access and TOTP MFA.
@@ -30,13 +43,16 @@ A full-stack laboratory for demonstrating and auditing Zero Trust access control
 The `zt_edge` network connects the dashboard, identity provider, gateway, and audit runner. The gateway, OPA, and protected-resource service also use `zt_internal`; that network is marked internal and is not published to host ports. The audit runner is deliberately not attached to it, allowing the microsegmentation check to attempt a direct connection.
 
 ```text
-Browser ──> React / Nginx ──> FastAPI PEP Gateway ──> OPA
-                                  │                    │
-                                  ├──> Keycloak        └── Rego policies
-                                  └──> Protected Resources
+Browser
+  |
+  v
+React dashboard / Nginx ---> FastAPI PEP Gateway ---> OPA / Rego policies
+                                    |       |
+                                    |       +--------> Protected Resources
+                                    +----------------> Keycloak
 
-Audit Runner ──> PEP Gateway
-      └── direct protected-resource connection is isolated by Docker networking
+Audit Runner ---------------------> PEP Gateway
+       \---- direct resource access is isolated by Docker networking
 ```
 
 ## Requirements
@@ -50,7 +66,7 @@ Audit Runner ──> PEP Gateway
 1. Clone the repository and enter its directory:
 
    ```powershell
-   git clone https://github.com/<YOUR-USERNAME>/zerotrust-audit-center.git
+   git clone https://github.com/shamshodbekdevops/zerotrust-audit-center.git
    Set-Location zerotrust-audit-center
    ```
 
@@ -97,13 +113,11 @@ The OPA policy and its unit tests are in `opa/policies/` and `opa/tests/`. The d
 
 ## Screenshots
 
-<!-- Add current screenshots under docs/screenshots/ before publishing. -->
-
-![Dashboard overview](docs/screenshots/dashboard-overview.png)
-
-![Live Zero Trust architecture](docs/screenshots/live-architecture.png)
-
-![Security audit results](docs/screenshots/security-audit.png)
+| View | Screenshot |
+| --- | --- |
+| Dashboard overview | _Screenshot placeholder: `docs/screenshots/dashboard-overview.png`_ |
+| Live architecture | _Screenshot placeholder: `docs/screenshots/live-architecture.png`_ |
+| Security audit | _Screenshot placeholder: `docs/screenshots/security-audit.png`_ |
 
 ## License
 
