@@ -1,0 +1,162 @@
+{
+  "realm": "zerotrust-audit",
+  "displayName": "ZeroTrust Audit Center IdP",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": false,
+  "accessTokenLifespan": 1800,
+  "ssoSessionIdleTimeout": 3600,
+  "ssoSessionMaxLifespan": 36000,
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA1",
+  "otpPolicyInitialCounter": 0,
+  "otpPolicyDigits": 6,
+  "otpPolicyLookAheadWindow": 2,
+  "otpPolicyPeriod": 30,
+  "roles": {
+    "realm": [
+      {
+        "name": "employee",
+        "description": "Oddiy xodim - faqat Employee Portal resursiga kirish huquqi"
+      },
+      {
+        "name": "admin",
+        "description": "Tizim administratori - qurilmalar va Admin Portal boshqaruvi"
+      },
+      {
+        "name": "auditor",
+        "description": "Xavfsizlik auditori - mustaqil audit va audit loglari huquqi"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "zerotrust-gateway",
+      "name": "ZeroTrust PEP Gateway",
+      "enabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "",
+      "redirectUris": [
+        "http://localhost:8500/*",
+        "http://127.0.0.1:8500/*"
+      ],
+      "webOrigins": [
+        "http://localhost:8500",
+        "http://127.0.0.1:8500"
+      ],
+      "publicClient": false,
+      "protocol": "openid-connect",
+      "directAccessGrantsEnabled": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": true,
+      "protocolMappers": [
+        {
+          "name": "realm-roles-mapper",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "userinfo.token.claim": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "realm_access.roles",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "username-mapper",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "userinfo.token.claim": "true",
+            "user.attribute": "username",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "preferred_username",
+            "jsonType.label": "String"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "aziza.karimova",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Aziza",
+      "lastName": "Karimova",
+      "email": "aziza.karimova@zt-audit.uz",
+      "requiredActions": [],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "",
+          "temporary": false
+        },
+        {
+          "type": "otp",
+          "userLabel": "ZeroTrust Lab TOTP",
+          "secretData": "{\"value\":\"\"}",
+          "credentialData": "{\"subType\":\"totp\",\"digits\":6,\"counter\":0,\"period\":30,\"algorithm\":\"HmacSHA1\"}"
+        }
+      ],
+      "realmRoles": ["employee"]
+    },
+    {
+      "username": "jamshid.alimov",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Jamshid",
+      "lastName": "Alimov",
+      "email": "jamshid.alimov@zt-audit.uz",
+      "requiredActions": [],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "",
+          "temporary": false
+        },
+        {
+          "type": "otp",
+          "userLabel": "ZeroTrust Lab TOTP",
+          "secretData": "{\"value\":\"\"}",
+          "credentialData": "{\"subType\":\"totp\",\"digits\":6,\"counter\":0,\"period\":30,\"algorithm\":\"HmacSHA1\"}"
+        }
+      ],
+      "realmRoles": ["admin"]
+    },
+    {
+      "username": "dilnoza.rustamova",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Dilnoza",
+      "lastName": "Rustamova",
+      "email": "dilnoza.rustamova@zt-audit.uz",
+      "requiredActions": [],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "",
+          "temporary": false
+        },
+        {
+          "type": "otp",
+          "userLabel": "ZeroTrust Lab TOTP",
+          "secretData": "{\"value\":\"\"}",
+          "credentialData": "{\"subType\":\"totp\",\"digits\":6,\"counter\":0,\"period\":30,\"algorithm\":\"HmacSHA1\"}"
+        }
+      ],
+      "realmRoles": ["auditor"]
+    }
+  ]
+}

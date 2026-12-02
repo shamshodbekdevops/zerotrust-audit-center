@@ -1,0 +1,56 @@
+# Environment and local secrets
+.env
+.env.*
+!.env.example
+/keycloak/realm-export.generated.json
+
+# Local handoff and scratch files
+/PROJECT_PROGRESS.md
+/report.txt
+/New Text Document.txt
+/New Text Document (2).txt
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+*.so
+.Python
+venv/
+.venv/
+env/
+.tox/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+coverage.xml
+
+# Node.js / Vite / TypeScript
+node_modules/
+dist/
+build/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Local data and logs
+data/
+*.db
+*.sqlite
+*.sqlite3
+*.log
+logs/
+tmp/
+temp/
+
+# Editor and operating-system files
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+Desktop.ini

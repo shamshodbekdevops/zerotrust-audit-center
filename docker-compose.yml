@@ -1,0 +1,149 @@
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4.7
+    container_name: zt-keycloak
+    restart: unless-stopped
+    command: start-dev --import-realm --health-enabled=true
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Run keycloak/prepare_realm.py first}
+      KC_HTTP_ENABLED: "true"
+      KC_HOSTNAME_STRICT: "false"
+      JAVA_OPTS_APPEND: "-Xms256m -Xmx512m"
+    volumes:
+      - ./keycloak/realm-export.generated.json:/opt/keycloak/data/import/realm-export.json:ro
+    networks:
+      - zt_edge
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && cat <&3 | grep -q 'UP'"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 25s
+
+  opa:
+    image: openpolicyagent/opa:0.70.0-static
+    container_name: zt-opa
+    restart: unless-stopped
+    command: ["run", "--server", "--addr", ":8181", "/policies"]
+    volumes:
+      - ./opa/policies:/policies:ro
+    networks:
+      - zt_internal
+
+  protected-resources:
+    build:
+      context: ./protected-resources
+      dockerfile: Dockerfile
+    container_name: zt-protected-resources
+    restart: unless-stopped
+    environment:
+      PEP_INTERNAL_SECRET: ${PEP_INTERNAL_SECRET:?Run keycloak/prepare_realm.py first}
+    networks:
+      - zt_internal
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=2)"]
+      interval: 10s
+      timeout: 4s
+      retries: 6
+
+  pep-gateway:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: zt-pep-gateway
+    restart: unless-stopped
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      DATABASE_URL: ${DATABASE_URL:-sqlite:////data/zerotrust_audit.db}
+      KEYCLOAK_URL: ${KEYCLOAK_URL:-http://keycloak:8080}
+      KEYCLOAK_REALM: ${KEYCLOAK_REALM:-zerotrust-audit}
+      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-zerotrust-gateway}
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?Run keycloak/prepare_realm.py first}
+      OPA_URL: ${OPA_URL:-http://opa:8181}
+      PROTECTED_RESOURCES_URL: ${PROTECTED_RESOURCES_URL:-http://protected-resources:8001}
+      AUDIT_RUNNER_URL: ${AUDIT_RUNNER_URL:-http://audit-runner:8002}
+      PEP_INTERNAL_SECRET: ${PEP_INTERNAL_SECRET:?Run keycloak/prepare_realm.py first}
+      AUDIT_INTERNAL_SECRET: ${AUDIT_INTERNAL_SECRET:?Run keycloak/prepare_realm.py first}
+      ALLOW_AUDIT_FAIL_CLOSED_PROBE: ${ALLOW_AUDIT_FAIL_CLOSED_PROBE:-true}
+      LAB_EMPLOYEE_PASSWORD: ${LAB_EMPLOYEE_PASSWORD:?Run keycloak/prepare_realm.py first}
+      LAB_ADMIN_PASSWORD: ${LAB_ADMIN_PASSWORD:?Run keycloak/prepare_realm.py first}
+      LAB_AUDITOR_PASSWORD: ${LAB_AUDITOR_PASSWORD:?Run keycloak/prepare_realm.py first}
+      LAB_EMPLOYEE_TOTP_SECRET: ${LAB_EMPLOYEE_TOTP_SECRET:?Run keycloak/prepare_realm.py first}
+      LAB_ADMIN_TOTP_SECRET: ${LAB_ADMIN_TOTP_SECRET:?Run keycloak/prepare_realm.py first}
+      LAB_AUDITOR_TOTP_SECRET: ${LAB_AUDITOR_TOTP_SECRET:?Run keycloak/prepare_realm.py first}
+    volumes:
+      - zt_sqlite_data:/data
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      opa:
+        condition: service_started
+      protected-resources:
+        condition: service_healthy
+    networks:
+      - zt_edge
+      - zt_internal
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  audit-runner:
+    build:
+      context: ./audit-runner
+      dockerfile: Dockerfile
+    container_name: zt-audit-runner
+    restart: unless-stopped
+    environment:
+      PEP_GATEWAY_URL: ${PEP_GATEWAY_URL:-http://pep-gateway:8000}
+      KEYCLOAK_URL: ${KEYCLOAK_URL:-http://keycloak:8080}
+      KEYCLOAK_REALM: ${KEYCLOAK_REALM:-zerotrust-audit}
+      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-zerotrust-gateway}
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?Run keycloak/prepare_realm.py first}
+      PROTECTED_RESOURCES_URL: ${PROTECTED_RESOURCES_URL:-http://protected-resources:8001}
+      AUDIT_INTERNAL_SECRET: ${AUDIT_INTERNAL_SECRET:?Run keycloak/prepare_realm.py first}
+      LAB_EMPLOYEE_PASSWORD: ${LAB_EMPLOYEE_PASSWORD:?Run keycloak/prepare_realm.py first}
+      LAB_ADMIN_PASSWORD: ${LAB_ADMIN_PASSWORD:?Run keycloak/prepare_realm.py first}
+      LAB_EMPLOYEE_TOTP_SECRET: ${LAB_EMPLOYEE_TOTP_SECRET:?Run keycloak/prepare_realm.py first}
+      LAB_ADMIN_TOTP_SECRET: ${LAB_ADMIN_TOTP_SECRET:?Run keycloak/prepare_realm.py first}
+    depends_on:
+      pep-gateway:
+        condition: service_healthy
+    networks:
+      - zt_edge
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/health', timeout=2)"]
+      interval: 10s
+      timeout: 4s
+      retries: 6
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: zt-frontend
+    restart: unless-stopped
+    ports:
+      - "${DASHBOARD_PORT:-8500}:80"
+    depends_on:
+      pep-gateway:
+        condition: service_healthy
+    networks:
+      - zt_edge
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:80/ >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 4s
+      retries: 6
+
+networks:
+  zt_edge:
+    driver: bridge
+  zt_internal:
+    driver: bridge
+    internal: true
+
+volumes:
+  zt_sqlite_data:

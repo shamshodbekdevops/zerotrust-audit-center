@@ -1,0 +1,65 @@
+@import '@xyflow/react/dist/style.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: #f8fafc;
+    color: #0f172a;
+  }
+}
+
+.dotted-canvas {
+  background-color: #ffffff;
+  background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+@keyframes pulse-flow {
+  0% {
+    stroke-dashoffset: 24;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.edge-pulse-allow {
+  stroke: #10b981 !important;
+  stroke-width: 3px !important;
+  stroke-dasharray: 6 6;
+  animation: pulse-flow 0.6s linear infinite;
+}
+
+.edge-pulse-deny {
+  stroke: #ef4444 !important;
+  stroke-width: 3px !important;
+  stroke-dasharray: 6 6;
+  animation: pulse-flow 0.6s linear infinite;
+}
+
+.edge-pulse-revoke {
+  stroke: #f59e0b !important;
+  stroke-width: 3px !important;
+  stroke-dasharray: 6 6;
+  animation: pulse-flow 0.45s linear infinite;
+}
+
+@media print {
+  aside,
+  header,
+  .no-print {
+    display: none !important;
+  }
+  main {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}
